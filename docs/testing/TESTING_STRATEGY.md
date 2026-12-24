@@ -1,6 +1,6 @@
 # Testing Strategy
 
-**Status:** Unit & E2E Suites Active (Phase 0.3 Complete)
+**Status:** Unit, Live PostgreSQL Integration & Playwright E2E Active (Phase 1.9)
 
 ---
 
@@ -8,14 +8,7 @@
 
 | Layer | Package(s) | Tooling | Status |
 | --- | --- | --- | --- |
-| **Unit Tests** | `@invoicelite/shared`, `@invoicelite/web` | Vitest `4.1.12` | Active & passing |
-| **Unit / Integration Tests** | `@invoicelite/api` | Jest `30.5.2` + `ts-jest` + `@nestjs/testing` + `supertest` | Active & passing |
-| **End-to-End (E2E) Tests** | `@invoicelite/web` | Playwright (`@playwright/test@1.66.1`, `desktop-chromium` & `mobile-chrome`) | Active & passing (`e2e/design-system.spec.ts`) |
-
----
-
-## 2. Mandatory Test Priorities
-- **Financial & GST Accuracy:** 100% coverage of intra-state (CGST+SGST), inter-state (IGST), rounding, discounts, and partial payment balance calculations.
-- **Tenant Isolation & RBAC:** Automated tests verifying cross-organization access (including manipulated IDs) and unauthorized role permissions are rejected on the backend.
-- **Auth & Cookie Security:** Verify HTTP-only cookies, refresh-token rotation/revocation, and CSRF enforcement.
-- **Accessibility & Responsiveness:** Verify keyboard navigation, theme switching, and mobile-first layouts (`Pixel 7` & `Desktop Chrome` projects in Playwright).
+| **Unit Tests** | `@invoicelite/shared`, `@invoicelite/web` | Vitest `4.1.12` | Active & passing (`gst-helpers`, `env`, `theme`, `api-client`, `organizations`, `clients`, `items`, `invoices`, `payments`, `dashboard-dates`) |
+| **Unit Tests (Backend)** | `@invoicelite/api` | Jest `30.5.2` + `ts-jest` | Active & passing (`permission-catalog`, `health.controller`, `csrf.guard`, `permissions.guard`, `clients.service`, `items.service`, `gst-calculator.service`, `invoices.service`, `invoice-pdf.service`, `payments.service`, `dashboard.service`) |
+| **Live DB, Security & Feature Integration** | `@invoicelite/api` | Jest `30.5.2` + Supertest + PostgreSQL 17 | Active & passing (`database-foundation`, `auth`, `organizations`, `clients`, `items`, `invoices`, `payments`, `dashboard`) |
+| **End-to-End (E2E) Tests** | `@invoicelite/web` | Playwright (`@playwright/test@1.66.1`, `desktop-chromium` & `mobile-chrome`) | Active & passing (`design-system`, `auth`, `clients`, `items`, `invoices`, `dashboard`) |

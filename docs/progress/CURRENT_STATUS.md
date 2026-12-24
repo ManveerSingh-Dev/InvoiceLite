@@ -1,19 +1,17 @@
 # Current Status
 
 **Last Updated:** 2026-12-24  
-**Current Phase:** `Phase 0 – Foundation (Complete & Browser-Verified)`  
-**Overall State:** Design system verified in real Chromium (desktop & mobile) via Playwright E2E, browser storage audited, and Phase 1 cookie-auth/RBAC security baseline locked in `AGENTS.md` and `ADR-002`.
+**Current Phase:** `Phase 1.9 – Dashboard & Business Analytics Complete`  
+**Overall State:** Dashboard & Business Analytics (`DashboardModule`, PostgreSQL aggregation + `decimal.js` KPIs, timezone-aware Indian FY & preset date filtering, Invoiced vs Received chart, Payment Status Distribution, Outstanding/Overdue breakdown, Top Clients, Recent Activity, and `report.read` RBAC) is complete and verified.
 
 ---
 
 ## Snapshot
 
-- **Design System & Browser Verification (`apps/web`):** 8/8 Playwright E2E tests passed across `desktop-chromium` and `mobile-chrome`, verifying Light/Dark/System themes, OS preference tracking, reload persistence, independent Diwali overlay, non-blocking interactions, mobile drawer, keyboard/Escape dialog behavior, tooltip, toast, and zero horizontal overflow across mobile/tablet/desktop.
-- **Browser Storage Audit:** Verified `apps/web/src` uses `localStorage` only for `invoicelite.theme` and `invoicelite.festive-overlay`; zero `sessionStorage` or `document.cookie` usage.
-- **Security Baseline:** `ADR-002` established for Phase 1 `HttpOnly`/`Secure` cookie auth, refresh-token rotation, CSRF protection, and authoritative multi-tenant RBAC (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF` + custom-role extensibility).
-- **Database Connectivity:** Live PostgreSQL connection & migrations remain pending for Phase 1.
+- **Backend (`apps/api`):** `DashboardModule` (`GET /api/v1/organizations/:organizationId/dashboard/summary`) with `JwtAuthGuard`, `OrganizationContextGuard`, `PermissionsGuard` (`report.read`), PostgreSQL `aggregate` / `groupBy` / `DATE_TRUNC` queries, and `decimal.js` precision.
+- **Frontend (`apps/web`):** `AnalyticsDashboard` integrated into `/dashboard` with date presets (`Today`, `Last 7 days`, `Last 30 days`, `This month`, `Last month`, `This financial year`, `Custom range`), `AbortController` race-condition protection, KPI cards, charts, Top Clients, Recent Activity, and loading/error/empty states.
+- **Tests Passing:** 18/18 live PostgreSQL integration tests, 104/104 unit tests (`shared` 6 + `web` 31 + `api` 67), 24/24 Playwright E2E tests, `lint`, `typecheck`, `build`.
+- **Active Branch:** `main` (uncommitted working tree as requested).
 
-## Immediate Next Steps (Phase 1)
-1. Provision local or free-tier PostgreSQL and verify live `PrismaService` connectivity.
-2. Design and migrate Phase 1 Prisma schema (`User`, `RefreshToken`, `Organization`, `OrganizationMember`, `Client`, `Item`, `Invoice`, `InvoiceItem`).
-3. Implement cookie-based Authentication, CSRF protection, and Multi-Tenant RBAC guards.
+## Immediate Next Steps (Phase 4)
+1. Implement **Automation** (`Phase 4` — payment reminders, Email/WhatsApp templates, recurring invoices, and external-trigger background job endpoints).

@@ -2,4 +2,4 @@
 
 No tasks are currently in progress.
 
-*(Phase 0 – Foundation, browser verification, and security baseline are complete. Ready for Phase 1.)*
+*(Phase 1.9 Dashboard & Business Analytics is complete and verified. Next: Phase 4 Automation — Reminders & Recurring Invoices.)*

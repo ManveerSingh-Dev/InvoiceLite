@@ -17,6 +17,7 @@ InvoiceLite/
 ├── .gitignore
 ├── .nvmrc                      # Node 24
 ├── .env.example                # Documented env template (no real secrets)
+├── docker-compose.yml          # Development-only PostgreSQL 17 service (port 5435)
 ├── docs/                       # Documentation hub
 ├── apps/
 │   ├── web/                    # Next.js 16.5.3 App Router + Tailwind v4 + shadcn/ui

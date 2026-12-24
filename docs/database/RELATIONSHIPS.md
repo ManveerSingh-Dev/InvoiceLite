@@ -1,28 +1,30 @@
-# Entity Relationships
+# Entity Relationships & Tenant Isolation
 
-**Status:** Planned (Database Not Yet Initialized)
+**Status:** Phase 1.8 Implemented & Verified
 
 ---
 
-## 1. Planned Relationship Overview
+## 1. Implemented Relationships
 
 ```text
-User 1 ──── * OrganizationMember * ──── 1 Organization
-                                                │
-       ┌────────────────┬───────────────┬───────┴────────┐
-       ▼                ▼               ▼                ▼
-    Client            Item           Invoice      RecurringInvoice (Phase 4)
-       │                                │
-       └──────────────(optional ref)────┤
-                                        ├── 1..* InvoiceItem (Snapshot)
-                                        ├── 0..* Payment
-                                        └── 0..* ReminderLog (Phase 4)
+User 1 ──── * OrganizationMembership * ──── 1 Organization
+ │                      │                         ├── 1 ──── * Client (org-scoped, unique [orgId, gstin])
+ │                      │                         │             └── 1 ──── * Invoice (Restrict)
+ │                      └── (roleId, orgId) ──> Role 1 ── * RolePermission * ── 1 Permission
+ │                                                ├── 1 ──── * Item (org-scoped, unique [orgId, sku])
+ │                                                │             └── 1 ──── * InvoiceLineItem (SetNull)
+ │                                                ├── 1 ──── * InvoiceNumberSequence (unique [orgId, FY])
+ │                                                └── 1 ──── * Invoice 1 ──── * InvoiceLineItem (Cascade)
+ │                                                                     └── 1 ──── * Payment (Restrict)
+ └── 1 ──── * RefreshToken
 ```
 
 ---
 
-## 2. Key Relationship Rules
+## 2. Cross-Organization Isolation Guarantees
 
-- **Organization ↔ User:** Many-to-many via `OrganizationMember` to support multi-organization access and team members.
-- **Invoice ↔ Client / Item:** An invoice may reference a `Client` and `Item` records for convenience, but **must store immutable snapshot fields** so later edits or deletions of clients/items do not corrupt historical invoices.
-- **Invoice ↔ Payment:** One-to-many; sum of verified payments determines `amountPaid`, `balanceDue`, and payment status (`PARTIALLY_PAID` / `PAID`).
+- **Composite Foreign Key on Membership Role:** `Role` declares `@@unique([id, organizationId])`, and `OrganizationMembership` references `Role` via `fields: [roleId, organizationId], references: [id, organizationId]` with `onDelete: Restrict`. PostgreSQL rejects any attempt to assign a role from Organization A to a membership in Organization B.
+- **No Duplicate Memberships:** `@@unique([organizationId, userId])` prevents a user from holding multiple memberships in the same organization while allowing membership in many organizations.
+- **Backend Enforcement:** All tenant-scoped queries must derive `organizationId` from verified membership on the backend rather than trusting client-supplied IDs.
+- **Future Defense-in-Depth:** PostgreSQL Row-Level Security (RLS) may be evaluated later once connection-level session context is designed end-to-end.
+- **Transactional Last-Owner Protection:** `OrganizationsService` locks active `OWNER` rows via `SELECT ... FOR UPDATE` inside `prisma.$transaction` during membership updates, removals, and ownership transfers to prevent concurrent last-owner removal races.

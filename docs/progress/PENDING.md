@@ -1,9 +1,9 @@
 # Pending Tasks
 
-## Phase 1 – Core Business Functionality
-- Provision PostgreSQL instance and verify live `PrismaService` connectivity.
-- Create Phase 1 Prisma schema & initial migrations (`User`, `RefreshToken`, `Organization`, `OrganizationMember`, `Client`, `Item`, `Invoice`, `InvoiceItem`).
-- Implement cookie-based Authentication (`HttpOnly`, `Secure`, refresh-token rotation/revocation, CSRF protection).
-- Implement Multi-Tenant Organization & granular RBAC guards (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF`).
-- Implement Client management & Item/service catalog.
-- Implement Invoice creation & authoritative Indian GST calculation (`CGST + SGST` vs `IGST`).
+## Phase 4 – Automation
+- Payment reminders, Email/WhatsApp reminder templates, recurring invoices, and external-trigger background job processing.
+
+## Phase 5 – Production Readiness
+- Security review, performance, deployment, monitoring, and backups.
+
+See [Development Roadmap](../development/DEVELOPMENT_ROADMAP.md) for the full phase breakdown.

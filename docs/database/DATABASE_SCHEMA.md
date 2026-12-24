@@ -1,33 +1,30 @@
 # Database Schema
 
-**Status:** Minimal Prisma 7 Configuration (No Business Models Yet — Phase 1 Planned)
+**Status:** Phase 1.8 Implemented & Migrated (`20261224111444_add_payments`)
 
-> Currently `apps/api/prisma/schema.prisma` contains only the `postgresql` datasource and `prisma-client-js` generator. The entities below define the planned Phase 1+ schema design.
-
----
-
-## 1. Planned Core Entities
-
-| Entity | Scope | Purpose |
-| --- | --- | --- |
-| `User` | Global | Registered user account credentials and profile |
-| `RefreshToken` | User-scoped | Hashed refresh token records supporting rotation and revocation |
-| `Organization` | Tenant Root | Business/freelancer workspace, GSTIN, state code, invoice settings |
-| `OrganizationMember` | Tenant-scoped | Links `User` to `Organization` with role (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF`, extensible to custom roles) |
-| `RolePermission` / `Permission` | Tenant/System | Granular permission mapping supporting initial roles and future custom roles |
-| `Client` | Tenant-scoped | Customer details, GSTIN, billing/shipping addresses, state code |
-| `Item` | Tenant-scoped | Reusable product/service catalog with HSN/SAC, unit price, GST rate |
-| `Invoice` | Tenant-scoped | Invoice header, status, dates, seller/client snapshots, GST totals (`Decimal`) |
-| `InvoiceItem` | Invoice-scoped | Line-item snapshot (description, HSN/SAC, qty, rate, discount, CGST/SGST/IGST) |
-| `Payment` | Tenant-scoped | Payment records linked to an invoice (`amount`, `method`, `paidAt`, `reference`) |
-| `ReminderLog` | Tenant-scoped | Planned (Phase 4): History of sent payment reminders |
-| `RecurringInvoice` | Tenant-scoped | Planned (Phase 4): Schedule and template for recurring invoices |
+> Implemented in `apps/api/prisma/schema.prisma` using PostgreSQL native types, UUID primary keys, UTC `Timestamptz(6)` timestamps, and Prisma 7 (`@prisma/adapter-pg`).
 
 ---
 
-## 2. Schema Design Rules
+## 1. Implemented Entities (Phases 1.1 – 1.8)
 
-- All monetary and tax fields must use PostgreSQL `DECIMAL` / `NUMERIC` (Prisma `Decimal`), never `FLOAT`.
-- Every organization-owned table must include `organizationId` with foreign keys and indexes.
-- Backend queries must always scope by verified `organizationId` to prevent cross-organization access via manipulated IDs.
-- Destructive migrations require explicit approval.
+| Table (`@@map`) | Model | Key Columns & Constraints | Purpose |
+| --- | --- | --- | --- |
+| `users` | `User` | `id` (UUID), `name`, `email`, `normalized_email` (unique), `password_hash`, `status` (`INVITED`/`ACTIVE`/`SUSPENDED`), `email_verified_at` | Global user identity; case-insensitive email uniqueness via `normalized_email` |
+| `organizations` | `Organization` | `id` (UUID), `name`, `slug` (unique), `business_name?`, `email?`, `phone?`, `gstin?`, `state_code?`, `timezone` (`Asia/Kolkata`), `currency` (`INR`), `country_code` (`IN`), `status` (`ACTIVE`/`SUSPENDED`) | Tenant root workspace with India-ready defaults & supplier GST metadata |
+| `roles` | `Role` | `id` (UUID), `organization_id`, `key`, `name`, `description?`, `is_system`, `@@unique([organizationId, key])`, `@@unique([id, organizationId])` | Organization-scoped roles (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF`, extensible to custom roles) |
+| `permissions` | `Permission` | `id` (UUID), `key` (unique), `description` | Stable global permission catalog (24 seeded permissions) |
+| `role_permissions` | `RolePermission` | `@@id([roleId, permissionId])`, `assigned_at` | Maps granular permissions to organization-scoped roles |
+| `organization_memberships` | `OrganizationMembership` | `id` (UUID), `organization_id`, `user_id`, `role_id`, `status` (`INVITED`/`ACTIVE`/`SUSPENDED`), `joined_at?`, `@@unique([organizationId, userId])` | Connects users to organizations with same-org composite FK `(roleId, organizationId)` |
+| `refresh_tokens` | `RefreshToken` | `id` (UUID), `user_id`, `token_hash` (unique), `family_id`, `replaced_by_token_id?` (unique), `expires_at`, `revoked_at?`, `revoked_reason?`, `user_agent?`, `ip_address?` | Hashed refresh-token session management, rotation chain, and reuse detection |
+| `clients` | `Client` | `id` (UUID), `organization_id`, `name`, `client_type` (`INDIVIDUAL`/`BUSINESS`), `email?`, `phone?`, `alternate_phone?`, `website?`, `gstin?`, `pan?`, `billing_line_1?`, `billing_line_2?`, `city?`, `state?`, `state_code?`, `postal_code?`, `country_code` (`IN`), `notes?`, `status` (`ACTIVE`/`INACTIVE`), `@@unique([organizationId, gstin])` | Organization-scoped customer directory and Indian GST billing details |
+| `items` | `Item` | `id` (UUID), `organization_id`, `name`, `description?`, `type` (`PRODUCT`/`SERVICE`), `sku?`, `unit?`, `unit_price` (`Decimal(14,2)`), `hsn_code?`, `sac_code?`, `gst_rate` (`Decimal(5,2)`), `tax_treatment` (`TAXABLE`/`EXEMPT`/`NIL_RATED`/`NON_GST`), `is_tax_inclusive`, `status` (`ACTIVE`/`INACTIVE`), `@@unique([organizationId, sku])` | Organization-scoped product & service catalog with Decimal pricing and GST metadata |
+| `invoice_number_sequences` | `InvoiceNumberSequence` | `id` (UUID), `organization_id`, `financial_year`, `last_number`, `@@unique([organizationId, financialYear])` | Concurrency-safe per-organization Indian FY invoice sequence |
+| `invoices` | `Invoice` | `id` (UUID), `organization_id`, `client_id` (`Restrict`), `created_by_id` (`Restrict`), `invoice_number?` (`@@unique([organizationId, invoiceNumber])`), `status` (`DRAFT`/`ISSUED`/`CANCELLED`), `payment_status` (`UNPAID`/`PARTIALLY_PAID`/`PAID`), `paid_amount` (`Decimal(14,2)`), `invoice_date`, `due_date?`, `place_of_supply_code`, `supply_type`, `supplier_*` & `client_*` snapshots, `Decimal(14,2)` totals, `finalized_at?`, `cancelled_at?`, `cancellation_reason?` | Organization-scoped GST invoices with immutable snapshots, Decimal totals, and transactional payment summary |
+| `invoice_line_items` | `InvoiceLineItem` | `id` (UUID), `invoice_id` (`Cascade`), `item_id?` (`SetNull`), `sort_order`, `item_name`, `item_description?`, `item_type?`, `hsn_sac_code?`, `unit?`, `quantity` (`Decimal(12,3)`), `unit_price` (`Decimal(14,2)`), `discount_percent` (`Decimal(5,2)`), `discount_amount` (`Decimal(14,2)`), `taxable_amount` (`Decimal(14,2)`), `gst_rate` (`Decimal(5,2)`), `tax_treatment`, `is_tax_inclusive`, `cgst_amount` / `sgst_amount` / `igst_amount` / `total_amount` (`Decimal(14,2)`) | Snapshotted invoice line items with Decimal quantities, rates, and GST breakdown |
+| `payments` | `Payment` | `id` (UUID), `organization_id`, `invoice_id` (`Restrict`), `amount` (`Decimal(14,2)`), `payment_date`, `payment_method` (`CASH`/`UPI`/`BANK_TRANSFER`/`CHEQUE`/`CARD`/`OTHER`), `reference_number?`, `notes?`, `idempotency_key?` (`@@unique([organizationId, invoiceId, idempotencyKey])`), `status` (`RECORDED`/`VOIDED`), `void_reason?`, `voided_at?`, `voided_by_id?`, `created_by_id` | Organization-scoped payment ledger with audit voiding and idempotency support |
+
+---
+
+## 2. Planned Business Entities (Future Phases)
+- `ReminderLog`, `RecurringInvoice` (Phase 4)

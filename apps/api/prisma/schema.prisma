@@ -5,3 +5,403 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  name            String     @db.VarChar(120)
+  email           String     @db.VarChar(320)
+  normalizedEmail String     @unique @map("normalized_email") @db.VarChar(320)
+  passwordHash    String     @map("password_hash") @db.Text
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships      OrganizationMembership[]
+  refreshTokens    RefreshToken[]
+  createdInvoices  Invoice[]
+  createdPayments  Payment[]                @relation("PaymentCreatedBy")
+  voidedPayments   Payment[]                @relation("PaymentVoidedBy")
+
+  @@index([status])
+  @@map("users")
+}
+
+model Organization {
+  id           String             @id @default(uuid()) @db.Uuid
+  name         String             @db.VarChar(150)
+  slug         String             @unique @db.VarChar(100)
+  businessName String?            @map("business_name") @db.VarChar(200)
+  email        String?            @db.VarChar(320)
+  phone        String?            @db.VarChar(30)
+  timezone     String             @default("Asia/Kolkata") @db.VarChar(64)
+  currency     String             @default("INR") @db.VarChar(3)
+  countryCode  String             @default("IN") @map("country_code") @db.VarChar(2)
+  stateCode    String?            @map("state_code") @db.VarChar(2)
+  gstin        String?            @db.VarChar(15)
+  status       OrganizationStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships      OrganizationMembership[]
+  roles            Role[]
+  clients          Client[]
+  items            Item[]
+  invoices         Invoice[]
+  invoiceSequences InvoiceNumberSequence[]
+  payments         Payment[]
+
+  @@index([status])
+  @@map("organizations")
+}
+
+model Role {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  key            String   @db.VarChar(64)
+  name           String   @db.VarChar(100)
+  description    String?  @db.VarChar(255)
+  isSystem       Boolean  @default(false) @map("is_system")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions  RolePermission[]
+  memberships  OrganizationMembership[]
+
+  @@unique([organizationId, key])
+  @@unique([id, organizationId])
+  @@index([organizationId])
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(100)
+  description String   @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String   @map("role_id") @db.Uuid
+  permissionId String   @map("permission_id") @db.Uuid
+  assignedAt   DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model OrganizationMembership {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  roleId         String           @map("role_id") @db.Uuid
+  status         MembershipStatus @default(ACTIVE)
+  joinedAt       DateTime?        @map("joined_at") @db.Timestamptz(6)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         Role         @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([roleId])
+  @@index([organizationId, status])
+  @@map("organization_memberships")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash") @db.VarChar(128)
+  familyId          String    @map("family_id") @db.Uuid
+  replacedByTokenId String?   @unique @map("replaced_by_token_id") @db.Uuid
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason     String?   @map("revoked_reason") @db.VarChar(100)
+  userAgent         String?   @map("user_agent") @db.VarChar(512)
+  ipAddress         String?   @map("ip_address") @db.VarChar(64)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedByToken RefreshToken? @relation("RefreshTokenRotation", fields: [replacedByTokenId], references: [id], onDelete: SetNull)
+  replacesToken   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+enum ClientType {
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Client {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String       @db.VarChar(180)
+  clientType     ClientType   @default(BUSINESS) @map("client_type")
+  email          String?      @db.VarChar(320)
+  phone          String?      @db.VarChar(30)
+  alternatePhone String?      @map("alternate_phone") @db.VarChar(30)
+  website        String?      @db.VarChar(255)
+  gstin          String?      @db.VarChar(15)
+  pan            String?      @db.VarChar(10)
+  billingLine1   String?      @map("billing_line_1") @db.VarChar(255)
+  billingLine2   String?      @map("billing_line_2") @db.VarChar(255)
+  city           String?      @db.VarChar(100)
+  state          String?      @db.VarChar(100)
+  stateCode      String?      @map("state_code") @db.VarChar(2)
+  postalCode     String?      @map("postal_code") @db.VarChar(20)
+  countryCode    String       @default("IN") @map("country_code") @db.VarChar(2)
+  notes          String?      @db.Text
+  status         ClientStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoices     Invoice[]
+
+  @@unique([organizationId, gstin])
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("clients")
+}
+
+enum ItemType {
+  PRODUCT
+  SERVICE
+}
+
+enum ItemStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TaxTreatment {
+  TAXABLE
+  EXEMPT
+  NIL_RATED
+  NON_GST
+}
+
+model Item {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String       @db.VarChar(180)
+  description    String?      @db.Text
+  type           ItemType     @default(SERVICE)
+  sku            String?      @db.VarChar(64)
+  unit           String?      @db.VarChar(32)
+  unitPrice      Decimal      @map("unit_price") @db.Decimal(14, 2)
+  hsnCode        String?      @map("hsn_code") @db.VarChar(8)
+  sacCode        String?      @map("sac_code") @db.VarChar(6)
+  gstRate        Decimal      @default(0) @map("gst_rate") @db.Decimal(5, 2)
+  taxTreatment   TaxTreatment @default(TAXABLE) @map("tax_treatment")
+  isTaxInclusive Boolean      @default(false) @map("is_tax_inclusive")
+  status         ItemStatus   @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoiceLineItems InvoiceLineItem[]
+
+  @@unique([organizationId, sku])
+  @@index([organizationId, status])
+  @@index([organizationId, type])
+  @@index([organizationId, name])
+  @@index([organizationId, createdAt])
+  @@map("items")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  CANCELLED
+}
+
+model InvoiceNumberSequence {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  financialYear  String   @map("financial_year") @db.VarChar(16)
+  lastNumber     Int      @default(0) @map("last_number")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, financialYear])
+  @@map("invoice_number_sequences")
+}
+
+model Invoice {
+  id                     String        @id @default(uuid()) @db.Uuid
+  organizationId         String        @map("organization_id") @db.Uuid
+  clientId               String        @map("client_id") @db.Uuid
+  invoiceNumber          String?       @map("invoice_number") @db.VarChar(40)
+  invoiceDate            DateTime      @map("invoice_date") @db.Date
+  dueDate                DateTime?     @map("due_date") @db.Date
+  status                 InvoiceStatus @default(DRAFT)
+  currency               String        @default("INR") @db.VarChar(3)
+  supplierStateCode      String        @map("supplier_state_code") @db.VarChar(2)
+  supplierGstinSnapshot  String?       @map("supplier_gstin_snapshot") @db.VarChar(15)
+  supplierNameSnapshot   String?       @map("supplier_name_snapshot") @db.VarChar(200)
+  placeOfSupplyStateCode String        @map("place_of_supply_state_code") @db.VarChar(2)
+  supplyType             String        @map("supply_type") @db.VarChar(16)
+  clientNameSnapshot     String        @map("client_name_snapshot") @db.VarChar(180)
+  clientGstinSnapshot    String?       @map("client_gstin_snapshot") @db.VarChar(15)
+  clientEmailSnapshot    String?       @map("client_email_snapshot") @db.VarChar(320)
+  clientAddressSnapshot  String?       @map("client_address_snapshot") @db.Text
+  subtotal               Decimal       @db.Decimal(14, 2)
+  lineDiscountTotal      Decimal       @map("line_discount_total") @db.Decimal(14, 2)
+  invoiceDiscount        Decimal       @default(0) @map("invoice_discount") @db.Decimal(14, 2)
+  discountTotal          Decimal       @map("discount_total") @db.Decimal(14, 2)
+  taxableAmount          Decimal       @map("taxable_amount") @db.Decimal(14, 2)
+  cgstTotal              Decimal       @map("cgst_total") @db.Decimal(14, 2)
+  sgstTotal              Decimal       @map("sgst_total") @db.Decimal(14, 2)
+  igstTotal              Decimal       @map("igst_total") @db.Decimal(14, 2)
+  totalTax               Decimal       @map("total_tax") @db.Decimal(14, 2)
+  grandTotal             Decimal       @map("grand_total") @db.Decimal(14, 2)
+  paidAmount             Decimal       @default(0) @map("paid_amount") @db.Decimal(14, 2)
+  paymentStatus          PaymentStatus @default(UNPAID) @map("payment_status")
+  notes                  String?       @db.Text
+  termsAndConditions     String?       @map("terms_and_conditions") @db.Text
+  finalizedAt            DateTime?     @map("finalized_at") @db.Timestamptz(6)
+  cancelledAt            DateTime?     @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason     String?       @map("cancellation_reason") @db.VarChar(500)
+  createdById            String        @map("created_by_id") @db.Uuid
+  createdAt              DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client       Client            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  createdBy    User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  lineItems    InvoiceLineItem[]
+  payments     Payment[]
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, status])
+  @@index([organizationId, paymentStatus])
+  @@index([organizationId, clientId])
+  @@index([organizationId, invoiceDate])
+  @@index([organizationId, dueDate])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id              String       @id @default(uuid()) @db.Uuid
+  invoiceId       String       @map("invoice_id") @db.Uuid
+  itemId          String?      @map("item_id") @db.Uuid
+  itemName        String       @map("item_name") @db.VarChar(180)
+  itemDescription String?      @map("item_description") @db.Text
+  itemType        ItemType     @map("item_type")
+  hsnSacCode      String?      @map("hsn_sac_code") @db.VarChar(8)
+  unit            String?      @db.VarChar(32)
+  quantity        Decimal      @db.Decimal(12, 3)
+  unitPrice       Decimal      @map("unit_price") @db.Decimal(14, 2)
+  grossAmount     Decimal      @map("gross_amount") @db.Decimal(14, 2)
+  discountPercent Decimal      @default(0) @map("discount_percent") @db.Decimal(5, 2)
+  discountAmount  Decimal      @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  taxableAmount   Decimal      @map("taxable_amount") @db.Decimal(14, 2)
+  gstRate         Decimal      @map("gst_rate") @db.Decimal(5, 2)
+  taxTreatment    TaxTreatment @map("tax_treatment")
+  isTaxInclusive  Boolean      @default(false) @map("is_tax_inclusive")
+  cgstAmount      Decimal      @map("cgst_amount") @db.Decimal(14, 2)
+  sgstAmount      Decimal      @map("sgst_amount") @db.Decimal(14, 2)
+  igstAmount      Decimal      @map("igst_amount") @db.Decimal(14, 2)
+  totalTax        Decimal      @map("total_tax") @db.Decimal(14, 2)
+  totalAmount     Decimal      @map("total_amount") @db.Decimal(14, 2)
+  sortOrder       Int          @default(0) @map("sort_order")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  item    Item?   @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId, sortOrder])
+  @@index([itemId])
+  @@map("invoice_line_items")
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  CARD
+  OTHER
+}
+
+enum PaymentRecordStatus {
+  RECORDED
+  VOIDED
+}
+
+model Payment {
+  id              String              @id @default(uuid()) @db.Uuid
+  organizationId  String              @map("organization_id") @db.Uuid
+  invoiceId       String              @map("invoice_id") @db.Uuid
+  amount          Decimal             @db.Decimal(14, 2)
+  paymentDate     DateTime            @map("payment_date") @db.Date
+  paymentMethod   PaymentMethod       @map("payment_method")
+  referenceNumber String?             @map("reference_number") @db.VarChar(120)
+  notes           String?             @db.Text
+  idempotencyKey  String?             @map("idempotency_key") @db.VarChar(128)
+  status          PaymentRecordStatus @default(RECORDED)
+  voidReason      String?             @map("void_reason") @db.VarChar(500)
+  voidedAt        DateTime?           @map("voided_at") @db.Timestamptz(6)
+  voidedById      String?             @map("voided_by_id") @db.Uuid
+  createdById     String              @map("created_by_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  createdBy    User         @relation("PaymentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy     User?        @relation("PaymentVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, invoiceId, idempotencyKey])
+  @@index([organizationId, invoiceId, status])
+  @@index([organizationId, paymentDate])
+  @@index([invoiceId, createdAt])
+  @@map("payments")
+}

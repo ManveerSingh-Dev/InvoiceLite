@@ -59,3 +59,30 @@ export const INDIAN_STATES: readonly IndianStateInfo[] = [
   { code: '38', name: 'Ladakh', shortCode: 'LA' },
   { code: '97', name: 'Other Territory', shortCode: 'OT' },
 ] as const;
+
+/**
+ * Standard 10-character Indian PAN format regex.
+ */
+export const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+
+/**
+ * Standard 6-digit Indian PIN code regex (cannot start with 0).
+ */
+export const INDIA_POSTAL_CODE_REGEX = /^[1-9][0-9]{5}$/;
+
+/**
+ * Standard Indian HSN code regex (4, 6, or 8 digits).
+ */
+export const HSN_REGEX = /^[0-9]{4}([0-9]{2})?([0-9]{2})?$/;
+
+/**
+ * Standard Indian SAC code regex (6 digits starting with 99).
+ */
+export const SAC_REGEX = /^99[0-9]{4}$/;
+
+/**
+ * Non-negative decimal string with up to 2 decimal places.
+ */
+export const DECIMAL_PRICE_REGEX = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
+
+export const TAX_TREATMENTS = ['TAXABLE', 'EXEMPT', 'NIL_RATED', 'NON_GST'] as const;

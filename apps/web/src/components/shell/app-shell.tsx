@@ -2,10 +2,23 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Layers, LayoutDashboard, Menu, ReceiptText, ShieldCheck, X } from 'lucide-react';
+import {
+  Building2,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  ReceiptText,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FestiveOverlaySelector } from '@/components/shell/festive-overlay-selector';
+import { OrganizationSwitcher } from '@/components/shell/organization-switcher';
 import { ThemeSwitcher } from '@/components/shell/theme-switcher';
 import { cn } from '@/lib/utils';
 
@@ -16,10 +29,18 @@ interface NavItem {
   active?: boolean;
 }
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Workspace', href: '#workspace', icon: LayoutDashboard, active: true },
-  { label: 'Design Tokens', href: '#tokens', icon: Layers },
-  { label: 'System Status', href: '#status', icon: ShieldCheck },
+const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Workspace', href: '/#workspace', icon: LayoutDashboard, active: true },
+  { label: 'Design Tokens', href: '/#tokens', icon: Layers },
+  { label: 'System Status', href: '/#status', icon: ShieldCheck },
+];
+
+const AUTH_NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, active: true },
+  { label: 'Invoices', href: '/invoices', icon: ReceiptText },
+  { label: 'Clients', href: '/clients', icon: Users },
+  { label: 'Items', href: '/items', icon: Package },
+  { label: 'Organization Settings', href: '/organizations/settings', icon: Building2 },
 ];
 
 export function AppShell({
@@ -30,9 +51,11 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const { user, isLoading, logout } = useAuth();
+  const navItems = user ? AUTH_NAV_ITEMS : PUBLIC_NAV_ITEMS;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground lg:flex-row">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground lg:flex-row">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -56,7 +79,7 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link
@@ -107,7 +130,7 @@ export function AppShell({
               </Button>
             </div>
             <nav className="flex-1 space-y-1 p-3">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
@@ -152,8 +175,26 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
+            {user ? <OrganizationSwitcher /> : null}
             <FestiveOverlaySelector />
             <ThemeSwitcher />
+            {!isLoading && !user ? (
+              <Button asChild size="sm" variant="default">
+                <Link href="/login">Sign In</Link>
+              </Button>
+            ) : null}
+            {!isLoading && user ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label="Sign out"
+                onClick={() => void logout()}
+                className="gap-1.5"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </Button>
+            ) : null}
           </div>
         </header>
 

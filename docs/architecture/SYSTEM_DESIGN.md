@@ -1,6 +1,6 @@
 # System Design
 
-**Status:** Validated (Phase 0.3 Security Baseline Complete — Auth & RBAC Planned for Phase 1)
+**Status:** Active (Phases 0.3–1.9 Implemented; Auth, RBAC, Clients, Items, GST Invoices, PDF Generation, Payments, and Dashboard Live)
 
 ---
 
