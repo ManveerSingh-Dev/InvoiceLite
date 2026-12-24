@@ -1,19 +1,19 @@
 # Current Status
 
 **Last Updated:** 2026-12-24  
-**Current Phase:** `Phase 0 – Foundation (Complete)`  
-**Overall State:** Monorepo scaffolding (Phase 0.2) and design system foundation (Phase 0.3) are complete and passing `lint`, `typecheck`, `test`, and `build`. Ready for Phase 1.
+**Current Phase:** `Phase 0 – Foundation (Complete & Browser-Verified)`  
+**Overall State:** Design system verified in real Chromium (desktop & mobile) via Playwright E2E, browser storage audited, and Phase 1 cookie-auth/RBAC security baseline locked in `AGENTS.md` and `ADR-002`.
 
 ---
 
 ## Snapshot
 
-- **Design System (`apps/web`):** Centralized Tailwind v4 `@theme inline` tokens, Light/Dark/System theme engine with zero-FOUC init script, independent festive overlay layer (with Diwali demo), 12 `shadcn/ui` primitives, and responsive SaaS application shell.
-- **Backend (`apps/api`):** NestJS `11.2.15`, Swagger `/api/docs`, `/api/v1/health`, Zod env validation, Prisma `7.10.1` + `@prisma/adapter-pg` + `pg`.
-- **Pending Verification:** Browser-based visual/interactive verification (themes, overlays, mobile drawer, keyboard navigation) and live PostgreSQL connection/migrations.
-- **Active Branch:** `main` (uncommitted working tree as requested).
+- **Design System & Browser Verification (`apps/web`):** 8/8 Playwright E2E tests passed across `desktop-chromium` and `mobile-chrome`, verifying Light/Dark/System themes, OS preference tracking, reload persistence, independent Diwali overlay, non-blocking interactions, mobile drawer, keyboard/Escape dialog behavior, tooltip, toast, and zero horizontal overflow across mobile/tablet/desktop.
+- **Browser Storage Audit:** Verified `apps/web/src` uses `localStorage` only for `invoicelite.theme` and `invoicelite.festive-overlay`; zero `sessionStorage` or `document.cookie` usage.
+- **Security Baseline:** `ADR-002` established for Phase 1 `HttpOnly`/`Secure` cookie auth, refresh-token rotation, CSRF protection, and authoritative multi-tenant RBAC (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF` + custom-role extensibility).
+- **Database Connectivity:** Live PostgreSQL connection & migrations remain pending for Phase 1.
 
 ## Immediate Next Steps (Phase 1)
 1. Provision local or free-tier PostgreSQL and verify live `PrismaService` connectivity.
-2. Design and migrate Phase 1 Prisma schema (`User`, `Organization`, `OrganizationMember`, `Client`, `Item`, `Invoice`, `InvoiceItem`).
-3. Implement Authentication & Multi-Tenant Organization isolation.
+2. Design and migrate Phase 1 Prisma schema (`User`, `RefreshToken`, `Organization`, `OrganizationMember`, `Client`, `Item`, `Invoice`, `InvoiceItem`).
+3. Implement cookie-based Authentication, CSRF protection, and Multi-Tenant RBAC guards.

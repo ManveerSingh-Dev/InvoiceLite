@@ -66,14 +66,16 @@ InvoiceLite is planned as a TypeScript monorepo with clear separation between fr
 
 ---
 
-## 5. Database & Security
+## 5. Database, Browser Storage, RBAC & Security
 
 - **Multi-Tenant from Day One:** Every tenant-owned record must be scoped to an `organizationId`.
-- **Backend Data Isolation:** Enforce organization-level data isolation on the backend for every query, mutation, and file access. Never trust client-supplied organization IDs without verifying membership and role.
-- **Authentication & Sessions:** Use secure authentication with HTTP-only, `Secure`, `SameSite` cookies where appropriate.
+- **Backend Data Isolation:** Enforce organization-level data isolation on the backend for every query, mutation, and file access. Never trust client-supplied organization IDs without verifying membership and authorization; prevent cross-organization access including via manipulated IDs.
+- **Authoritative RBAC:** Enforce role-based access control with granular permissions on the backend via NestJS guards/decorators. Frontend permission checks are for presentation only, never security. Support `OWNER`, `ADMIN`, `ACCOUNTANT`, and `STAFF` as initial roles, backed by an extensible permission model for future custom roles.
+- **Authentication & Cookie Sessions:** Issue both JWT access tokens and JWT refresh tokens exclusively in `Secure`, `HttpOnly` cookies (never exposed to browser JavaScript), with refresh-token rotation and revocation, appropriate `SameSite`/path/domain attributes, and centralized frontend handling of authentication expiry.
+- **Browser Storage Policy:** Only non-sensitive UI preferences (theme, festive overlay, sidebar state) may use `localStorage` or `sessionStorage`. **Never** store access tokens, refresh tokens, JWTs, passwords, sensitive user/organization data, or invoice/client/payment data in `localStorage` or `sessionStorage`.
 - **Password Security:** Hash passwords using a strong, modern algorithm (e.g., Argon2id or bcrypt with appropriate cost).
-- **Defense in Depth:** Apply role-based authorization, strict DTO validation, and rate limiting on sensitive endpoints (auth, public invoice links, reminders).
-- **CSRF Protection:** Protect state-changing cookie-authenticated endpoints against CSRF where applicable.
+- **Defense in Depth:** Apply strict DTO validation and rate limiting on sensitive endpoints (auth, public invoice links, reminders).
+- **CSRF Protection:** Protect state-changing cookie-authenticated endpoints against CSRF.
 - **Secrets Management:** Never commit or expose secrets, API keys, tokens, or credentials in source code or documentation.
 - **Safe Migrations:** Use Prisma migrations safely. **Never** make destructive schema changes (dropping columns/tables, truncating data) without explicit user approval.
 

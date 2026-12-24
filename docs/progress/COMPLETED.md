@@ -3,11 +3,9 @@
 ## Phase 0 – Foundation
 - **Phase 0.0:** Inspected initial repository; created root `AGENTS.md` and `docs/` documentation hub.
 - **Phase 0.1:** Audited architecture and validated compatible versions across the stack.
-- **Phase 0.2:** Scaffolded pnpm + Turborepo monorepo (`apps/web`, `apps/api`, `packages/shared`, `packages/config`) and verified `prisma generate`, `lint`, `typecheck`, `test`, and `build`.
-- **Phase 0.3:** Implemented design system foundation in `apps/web`:
-  - Centralized Tailwind v4 CSS-first tokens (`globals.css`) with Light/Dark palettes, semantic statuses, typography, spacing, radii, shadows, transitions, and `prefers-reduced-motion` support.
-  - Light/Dark/System theme architecture (`ThemeProvider`, `THEME_INIT_SCRIPT` zero-FOUC pre-paint script, `localStorage` persistence).
-  - Independent modular festive overlay architecture (`FestiveOverlayProvider`, `FestiveOverlayLayer`, `FESTIVE_OVERLAY_REGISTRY` with minimal Diwali demo overlay).
-  - 12 `shadcn/ui` primitives (`Button`, `Input`, `Label`, `Select`, `Checkbox`, `Dialog`, `DropdownMenu`, `Tooltip`, `Card`, `Badge`, `Skeleton`, `Toast`).
-  - Responsive SaaS `AppShell` with desktop sidebar, mobile drawer, header, `ThemeSwitcher`, and `FestiveOverlaySelector`.
-  - Verified `pnpm lint`, `pnpm typecheck`, `pnpm test` (11/11 unit tests), and `pnpm build`.
+- **Phase 0.2:** Scaffolded pnpm + Turborepo monorepo (`apps/web`, `apps/api`, `packages/shared`, `packages/config`).
+- **Phase 0.3 (Design System):** Implemented Tailwind v4 tokens, zero-FOUC Light/Dark/System themes, independent festive overlay layer, 12 `shadcn/ui` primitives, and responsive SaaS `AppShell`.
+- **Phase 0.3 (Final Verification & Security Baseline):**
+  - Audited `apps/web/src` browser storage (only `invoicelite.theme` and `invoicelite.festive-overlay` in `localStorage`).
+  - Created and executed Playwright E2E suite (`apps/web/e2e/design-system.spec.ts`) — 8/8 passed across `mobile-chrome` and `desktop-chromium`.
+  - Documented permanent browser storage rules, `HttpOnly`/`Secure` cookie auth, refresh-token rotation, CSRF, and multi-tenant RBAC (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF`) in `AGENTS.md`, `ADR-002`, `SYSTEM_DESIGN.md`, `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, and `AUTHENTICATION.md`.

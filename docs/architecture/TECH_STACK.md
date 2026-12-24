@@ -26,3 +26,9 @@
 | **Unit / Integration Tests** | Vitest (`web`, `shared`) + Jest (`api`) | `vitest@4.1.12` / `jest@30.5.2` | All unit test suites passing |
 | **E2E Tests** | Playwright | `@playwright/test@1.66.1` | Configured in `apps/web/playwright.config.ts` |
 | **Lint & Format** | ESLint + Prettier | `eslint@9.39.5` + `prettier@3.10.3` | Flat config shared via `@invoicelite/config` |
+
+---
+
+## 2. Security & Auth Baseline (Phase 1 Planned)
+- **Authentication:** `HttpOnly`, `Secure` JWT access & refresh cookies with refresh-token rotation/revocation, CSRF protection, and Argon2id/bcrypt password hashing.
+- **Authorization:** Authoritative NestJS RBAC guards (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF`, extensible to custom roles) with strict `organizationId` isolation.

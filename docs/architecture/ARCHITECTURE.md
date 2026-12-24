@@ -28,6 +28,7 @@ InvoiceLite is a **modular TypeScript monorepo** managed by **pnpm workspaces (`
 ## 3. Core Architectural Principles
 
 1. **Separation of Concerns:** Thin NestJS controllers, focused domain services, and pure UI components.
-2. **Multi-Tenancy (Phase 1+):** Shared database, shared schema with strict `organizationId` scoping enforced on the backend.
-3. **Financial Integrity:** Backend authoritative calculations using `decimal.js` / Prisma `Decimal`; immutable invoice snapshots on issuance.
-4. **Provider Replaceability:** External capabilities (email, WhatsApp, storage, scheduler) behind clean NestJS interfaces.
+2. **Multi-Tenancy & Authoritative RBAC (Phase 1+):** Shared database, shared schema with strict `organizationId` scoping and granular permission enforcement on the backend (`OWNER`, `ADMIN`, `ACCOUNTANT`, `STAFF`, extensible to custom roles). Frontend permission checks are presentation-only.
+3. **Zero-Token Browser Storage:** JWT access and refresh tokens reside strictly in `HttpOnly`, `Secure` cookies with rotation/revocation and CSRF protection; `localStorage`/`sessionStorage` is restricted to non-sensitive UI preferences.
+4. **Financial Integrity:** Backend authoritative calculations using `decimal.js` / Prisma `Decimal`; immutable invoice snapshots on issuance.
+5. **Provider Replaceability:** External capabilities (email, WhatsApp, storage, scheduler) behind clean NestJS interfaces.
