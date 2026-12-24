@@ -2,4 +2,4 @@
 
 No tasks are currently in progress.
 
-*(Phase 0.2 Monorepo Scaffolding completed and verified.)*
+*(Phase 0 – Foundation is complete. Next: Phase 1 – Core Business Functionality.)*

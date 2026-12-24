@@ -1,6 +1,6 @@
 # Folder Structure
 
-**Status:** Scaffolded (Phase 0.2 Complete)
+**Status:** Phase 0.3 Complete
 
 ---
 
@@ -19,7 +19,7 @@ InvoiceLite/
 ├── .env.example                # Documented env template (no real secrets)
 ├── docs/                       # Documentation hub
 ├── apps/
-│   ├── web/                    # Next.js 16.5.3 App Router + Tailwind v4 + shadcn/ui config
+│   ├── web/                    # Next.js 16.5.3 App Router + Tailwind v4 + shadcn/ui
 │   │   ├── components.json
 │   │   ├── eslint.config.mjs
 │   │   ├── next.config.ts
@@ -29,7 +29,12 @@ InvoiceLite/
 │   │   ├── vitest.config.ts
 │   │   └── src/
 │   │       ├── app/            # globals.css, layout.tsx, page.tsx
-│   │       └── lib/            # utils.ts, env.ts, __tests__/env.spec.ts
+│   │       ├── components/
+│   │       │   ├── overlays/   # festive-overlay-layer.tsx
+│   │       │   ├── providers/  # app-providers.tsx, theme-provider.tsx, festive-overlay-provider.tsx
+│   │       │   ├── shell/      # app-shell.tsx, theme-switcher.tsx, festive-overlay-selector.tsx, design-system-preview.tsx
+│   │       │   └── ui/         # button, input, label, select, checkbox, dialog, dropdown-menu, tooltip, card, badge, skeleton, toast
+│   │       └── lib/            # utils.ts, env.ts, theme.ts, festive-overlays.ts, __tests__/
 │   └── api/                    # NestJS 11.2.15 + Prisma 7.10.1 + Swagger
 │       ├── eslint.config.mjs
 │       ├── jest.config.ts

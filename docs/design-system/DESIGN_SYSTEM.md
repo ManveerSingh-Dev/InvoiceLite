@@ -1,18 +1,19 @@
 # Design System Overview
 
-**Status:** Planned (Phase 0 – Foundation)
+**Status:** Implemented (Phase 0.3 Complete)
 
 ---
 
-## 1. Design Philosophy
+## 1. Token Architecture (`apps/web/src/app/globals.css`)
 
-InvoiceLite's UI is designed as a **mobile-first, professional SaaS interface** tailored for speed, clarity, and trust in financial workflows.
+InvoiceLite uses **Tailwind CSS v4 CSS-first configuration** (`@import "tailwindcss";` + `@theme inline`) backed by CSS custom properties in `:root` (Light) and `.dark` (Dark):
 
-### Core Principles
-- **Mobile-First Responsive:** Layouts, navigation, tables, and forms are designed for small screens first and enhanced for tablet/desktop viewports.
-- **Centralized Design Tokens:** Colors, typography, spacing, border radii, shadows, and semantic status tokens are defined in a single token layer (CSS variables + Tailwind CSS theme mapping).
-- **Accessibility First:** WCAG AA contrast ratios, visible keyboard focus rings, semantic HTML, ARIA attributes, and `prefers-reduced-motion` support.
-- **Consistent Patterns:** Standardized forms, data tables/cards, modals/drawers, buttons, and feedback states (loading skeletons, empty states, inline errors, toast notifications).
+- **Surfaces & Text:** `--background`, `--foreground`, `--card`, `--card-foreground`, `--popover`, `--popover-foreground`
+- **Brand & Accent:** `--primary`, `--primary-foreground`, `--secondary`, `--secondary-foreground`, `--muted`, `--muted-foreground`, `--accent`, `--accent-foreground`
+- **Borders & Inputs:** `--border`, `--input`, `--ring`
+- **Semantic Statuses:** `--success`, `--warning`, `--destructive`, `--info` (each with paired `-foreground` tokens)
+- **Typography, Layout, Radii, Shadows & Transitions:** `--font-sans`, `--font-mono`, `--spacing-shell-header`, `--spacing-shell-sidebar`, `--radius-sm/md/lg/xl`, `--shadow-sm/md/lg`, `--transition-fast/base`
+- **Reduced Motion:** Global `@media (prefers-reduced-motion: reduce)` rule minimizes transitions and animations.
 
 ---
 

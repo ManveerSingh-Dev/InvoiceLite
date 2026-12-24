@@ -1,19 +1,13 @@
 # Festive Visual Overlays
 
-**Status:** Planned
+**Status:** Architecture & Demo Overlay Implemented (Phase 0.3 Complete)
 
 ---
 
-## 1. Purpose
+## 1. Architecture
 
-InvoiceLite supports optional **festive visual overlays** (e.g., **Diwali**, **Holi**, **Christmas**, etc.) to create a warm, culturally relevant experience without compromising SaaS professionalism.
-
----
-
-## 2. Architectural Requirements
-
-- **Independent from Base Themes:** Festive overlays are an **orthogonal layer** to Light/Dark/System themes. Any festive overlay must work cleanly in both Light and Dark modes.
-- **User-Controllable:** Users/organizations must be able to enable, disable, or opt out of festive overlays easily.
-- **Non-Intrusive:** Overlays must never obscure invoice numbers, monetary amounts, form inputs, or action buttons.
-- **Reduced Motion Compliance:** Any subtle festive animations (e.g., particles, lights, confetti) must respect `@media (prefers-reduced-motion: reduce)` and disable motion automatically.
-- **Zero Financial/PDF Impact:** Festive UI overlays apply only to the web application chrome/decorations — official invoice PDFs remain clean and formal.
+- **Registry (`apps/web/src/lib/festive-overlays.ts`):** `FESTIVE_OVERLAY_REGISTRY` defines `none`, `diwali`, `holi`, and `christmas` independently from `ThemeMode`.
+- **State & Persistence:** `FestiveOverlayProvider` (`apps/web/src/components/providers/festive-overlay-provider.tsx`) stores the selected overlay in `localStorage` under `invoicelite.festive-overlay`.
+- **Non-Intrusive Layer (`apps/web/src/components/overlays/festive-overlay-layer.tsx`):** `FestiveOverlayLayer` renders inside a fixed `pointer-events-none select-none z-40` container with `aria-hidden="true"` so overlays never block clicks, forms, buttons, or navigation.
+- **Minimal Demo Overlay:** `diwali` renders a subtle warm amber corner glow and non-interactive badge; `holi` and `christmas` have modular registry/renderer slots ready for future seasonal styling.
+- **Reduced Motion:** Respects the global `@media (prefers-reduced-motion: reduce)` rule in `globals.css`.

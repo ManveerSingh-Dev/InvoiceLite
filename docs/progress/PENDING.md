@@ -1,10 +1,12 @@
 # Pending Tasks
 
-## Phase 0 – Foundation (Remaining)
-- Implement Light/Dark/System theme switcher and independent festive overlay provider in `apps/web`.
-- Add initial `shadcn/ui` primitive components as UI screens are designed.
-- Verify live PostgreSQL connection (`apps/api`) once a local or free-tier PostgreSQL instance is provisioned.
-- Run Playwright E2E smoke test against a running dev/prod server.
+## Verification Pending from Phase 0
+- Browser-based visual and interactive verification of Light/Dark/System themes, theme persistence, festive overlay independence, mobile drawer navigation, and keyboard accessibility.
+- Live PostgreSQL connection and initial Prisma migration once a PostgreSQL instance is provisioned.
+- Playwright E2E smoke test execution.
 
-## Phases 1–5
-See [Development Roadmap](../development/DEVELOPMENT_ROADMAP.md) for the full phase breakdown.
+## Phase 1 – Core Business Functionality
+- Database schema & migrations (`User`, `Organization`, `OrganizationMember`, `Client`, `Item`, `Invoice`, `InvoiceItem`).
+- Authentication & multi-tenant organization management.
+- Client management & Item/service catalog.
+- Invoice creation & authoritative Indian GST calculation (`CGST + SGST` vs `IGST`).
